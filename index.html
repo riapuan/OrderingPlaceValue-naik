@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Detective: Ordering Mission</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; }
+        .card { transition: all 0.3s ease; }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hidden-screen { display: none; }
+        .explanation-box { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="radio"]:checked + span { background-color: #1e3a8a; color: white; border-color: #1e3a8a; }
+        .gender-female input[type="radio"]:checked + span { background-color: #be185d; border-color: #be185d; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- LANGUAGE TOGGLE -->
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleLanguage()" class="bg-white border-2 border-blue-900 px-4 py-2 rounded-full font-bold text-blue-900 hover:bg-blue-50 shadow-md flex items-center gap-2 transition-all">
+            <span id="lang-text">ID / EN</span>
+        </button>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 border-b-8 border-blue-900">
+        <h1 id="ui-title" class="text-3xl font-bold text-blue-900 mb-2 text-center">Mission: Ordering Numbers</h1>
+        <p id="ui-welcome" class="text-gray-600 mb-8 text-center">Master the sequence of 4-digit numbers to help the city restore its records!</p>
+        <div class="space-y-4 mb-8">
+            <div>
+                <label id="ui-label-name" class="block text-sm font-bold text-slate-700 mb-1">Detective Name</label>
+                <input type="text" id="input-name" placeholder="Enter your name..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-blue-900 transition-all outline-none">
+            </div>
+            <div>
+                <label id="ui-label-gender" class="block text-sm font-bold text-slate-700 mb-1">Gender</label>
+                <div class="flex gap-4">
+                    <label class="flex-1 cursor-pointer"><input type="radio" name="gender" value="Male" class="hidden" checked><span id="ui-male" class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 transition-all">Male</span></label>
+                    <label class="flex-1 cursor-pointer gender-female"><input type="radio" name="gender" value="Female" class="hidden"><span id="ui-female" class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 transition-all">Female</span></label>
+                </div>
+            </div>
+        </div>
+        <button onclick="startGame()" id="ui-btn-start" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors transform active:scale-95">Start Mission</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="max-w-3xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden hidden-screen">
+        <div class="bg-blue-900 p-6 text-white flex justify-between items-center">
+            <div><span id="player-greeting" class="text-xs font-bold uppercase tracking-widest text-blue-300">DETECTIVE</span><h2 id="question-category" class="text-xl font-bold">Category</h2></div>
+            <div class="text-right"><span class="block text-xs opacity-75 text-emerald-300" id="ui-progress-label">MISSION PROGRESS</span><span id="question-number" class="text-xl font-bold">1 / 30</span></div>
+        </div>
+        <div class="w-full h-2 bg-gray-200"><div id="progress" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div></div>
+        <div class="p-8">
+            <div id="retry-alert" class="hidden mb-4 p-3 bg-orange-100 text-orange-700 rounded-xl text-center font-bold text-sm">⚠️ <span id="ui-retry-text">Incorrect! 1 more chance.</span></div>
+            <div class="mb-10">
+                <p id="question-text" class="text-2xl text-slate-800 font-bold leading-snug text-center"></p>
+            </div>
+            <div id="options-grid" class="grid grid-cols-1 gap-4 mb-6"></div>
+            <div id="pembahasan-container" class="hidden mb-6">
+                <div id="feedback-pill" class="inline-block px-4 py-1 rounded-full text-sm font-bold mb-2"></div>
+                <div class="explanation-box bg-slate-50 border-l-4 border-blue-500 p-4 rounded-r-xl">
+                    <h4 id="ui-analysis-label" class="font-bold text-blue-900 mb-1">🔍 Analysis:</h4>
+                    <p id="explanation-text" class="text-slate-600 text-sm leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex justify-between items-center border-t pt-6">
+                <button id="prev-btn" onclick="goToPrev()" class="nav-btn px-6 py-2 rounded-xl border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-all">Back</button>
+                <button id="next-btn" onclick="goToNext()" class="nav-btn px-6 py-2 rounded-xl bg-blue-900 text-white font-bold hover:bg-blue-800 transition-all">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="result-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-10 text-center hidden-screen">
+        <h2 id="ui-result-title" class="text-3xl font-bold text-blue-900 mb-4">Mission Complete!</h2>
+        <div class="bg-blue-50 rounded-2xl p-6 mb-8 flex justify-around items-center">
+            <div class="text-center">
+                <span id="ui-score-label" class="block text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">SCORE</span>
+                <div class="flex items-baseline justify-center gap-1">
+                    <span id="final-score" class="text-4xl font-black text-blue-900">0</span>
+                    <span class="text-lg font-bold text-blue-400">/</span>
+                    <span id="max-score" class="text-lg font-bold text-blue-400">3000</span>
+                </div>
+            </div>
+            <div class="h-12 w-px bg-blue-200"></div>
+            <div class="text-center">
+                <span id="ui-accuracy-label" class="block text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">ACCURACY</span>
+                <span id="final-accuracy" class="text-4xl font-black text-blue-900">0%</span>
+            </div>
+        </div>
+        <p class="text-gray-600 mb-8" id="final-message">Well done!</p>
+        <button onclick="location.reload()" id="ui-btn-restart" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors">Play Again</button>
+    </div>
+
+    <script>
+        let playerName = "";
+        let currentLang = 'en';
+        let attemptsCount = 0;
+        let userAnswers = [];
+        let currentQuestion = 0;
+        let wrongChoices = [];
+
+        const questions = [
+            // LEVEL 1 (1-10)
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange from Smallest to Greatest: (3.000, 1.000, 2.000)", id: "Urutkan dari Terkecil ke Terbesar: (3.000, 1.000, 2.000)"}, options: ["1.000, 2.000, 3.000", "3.000, 2.000, 1.000", "2.000, 1.000, 3.000", "1.000, 3.000, 2.000"], correct: 0, pembahasan: {en: "1 thousand < 2 thousands < 3 thousands.", id: "1 ribu < 2 ribu < 3 ribu."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (5.000, 4.000, 6.000)", id: "Urutkan: (5.000, 4.000, 6.000)"}, options: ["4.000, 5.000, 6.000", "6.000, 5.000, 4.000", "5.000, 6.000, 4.000", "4.000, 6.000, 5.000"], correct: 0, pembahasan: {en: "4 < 5 < 6.", id: "4 < 5 < 6."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (8.000, 2.000, 9.000)", id: "Urutkan: (8.000, 2.000, 9.000)"}, options: ["2.000, 8.000, 9.000", "8.000, 9.000, 2.000", "9.000, 8.000, 2.000", "2.000, 9.000, 8.000"], correct: 0, pembahasan: {en: "Compare the thousands digit: 2 is the smallest.", id: "Bandingkan angka ribuannya: 2 adalah yang terkecil."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (1.000, 7.000, 4.000)", id: "Urutkan: (1.000, 7.000, 4.000)"}, options: ["1.000, 4.000, 7.000", "7.000, 4.000, 1.000", "4.000, 1.000, 7.000", "1.000, 7.000, 4.000"], correct: 0, pembahasan: {en: "1 < 4 < 7.", id: "1 < 4 < 7."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (3.000, 6.000, 2.000)", id: "Urutkan: (3.000, 6.000, 2.000)"}, options: ["2.000, 3.000, 6.000", "3.000, 6.000, 2.000", "6.000, 3.000, 2.000", "2.000, 6.000, 3.000"], correct: 0, pembahasan: {en: "2 thousands is smaller than 3 thousands.", id: "2 ribu lebih kecil dari 3 ribu."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (4.000, 2.000, 8.000)", id: "Urutkan: (4.000, 2.000, 8.000)"}, options: ["2.000, 4.000, 8.000", "4.000, 8.000, 2.000", "8.000, 4.000, 2.000", "2.000, 8.000, 4.000"], correct: 0, pembahasan: {en: "2 < 4 < 8.", id: "2 < 4 < 8."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (5.000, 1.000, 3.000)", id: "Urutkan: (5.000, 1.000, 3.000)"}, options: ["1.000, 3.000, 5.000", "5.000, 3.000, 1.000", "3.000, 1.000, 5.000", "1.000, 5.000, 3.000"], correct: 0, pembahasan: {en: "Standard thousand order: 1, 3, 5.", id: "Urutan ribuan standar: 1, 3, 5."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (9.000, 7.000, 8.000)", id: "Urutkan: (9.000, 7.000, 8.000)"}, options: ["7.000, 8.000, 9.000", "9.000, 8.000, 7.000", "8.000, 7.000, 9.000", "7.000, 9.000, 8.000"], correct: 0, pembahasan: {en: "7 < 8 < 9.", id: "7 < 8 < 9."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (2.000, 5.000, 4.000)", id: "Urutkan: (2.000, 5.000, 4.000)"}, options: ["2.000, 4.000, 5.000", "5.000, 4.000, 2.000", "2.000, 5.000, 4.000", "4.000, 2.000, 5.000"], correct: 0, pembahasan: {en: "2 < 4 < 5.", id: "2 < 4 < 5."} },
+            { category: {en: "Foundation", id: "Fondasi"}, text: {en: "Arrange: (6.000, 3.000, 1.000)", id: "Urutkan: (6.000, 3.000, 1.000)"}, options: ["1.000, 3.000, 6.000", "6.000, 3.000, 1.000", "3.000, 1.000, 6.000", "1.000, 6.000, 3.000"], correct: 0, pembahasan: {en: "1 < 3 < 6.", id: "1 < 3 < 6."} },
+
+            // LEVEL 2 (11-20)
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order these 5: (1200, 1500, 1100, 1900, 1400)", id: "Urutkan 5 angka: (1200, 1500, 1100, 1900, 1400)"}, options: ["1100, 1200, 1400, 1500, 1900", "1900, 1500, 1400, 1200, 1100"], correct: 0, pembahasan: {en: "Look at the hundreds when thousands are the same.", id: "Lihat ratusannya ketika ribuan sama."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (4.500, 2.100, 3.900, 1.000, 5.400)", id: "Urutkan: (4.500, 2.100, 3.900, 1.000, 5.400)"}, options: ["1.000, 2.100, 3.900, 4.500, 5.400", "1.000, 3.900, 2.100, 4.500, 5.400"], correct: 0, pembahasan: {en: "1 < 2 < 3 < 4 < 5.", id: "1 < 2 < 3 < 4 < 5."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (9.800, 8.900, 7.500, 9.100, 8.200)", id: "Urutkan: (9.800, 8.900, 7.500, 9.100, 8.200)"}, options: ["7.500, 8.200, 8.900, 9.100, 9.800", "7.500, 8.900, 8.200, 9.100, 9.800"], correct: 0, pembahasan: {en: "7 < 8 < 9. For ties like 8, compare hundreds.", id: "7 < 8 < 9. Untuk yang sama angka 8, bandingkan ratusannya."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (2350, 2100, 2800, 2200, 2050)", id: "Urutkan: (2350, 2100, 2800, 2200, 2050)"}, options: ["2050, 2100, 2200, 2350, 2800", "2100, 2050, 2200, 2350, 2800"], correct: 0, pembahasan: {en: "All are 2 thousands. Look at hundreds: 0, 1, 2, 3, 8.", id: "Semua angka 2 ribu. Lihat ratusannya: 0, 1, 2, 3, 8."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (6.700, 6.100, 6.900, 6.400, 6.200)", id: "Urutkan: (6.700, 6.100, 6.900, 6.400, 6.200)"}, options: ["6.100, 6.200, 6.400, 6.700, 6.900", "6.900, 6.700, 6.400, 6.200, 6.100"], correct: 0, pembahasan: {en: "Compare hundreds digit.", id: "Bandingkan angka ratusan."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (3.050, 3.500, 3.005, 3.550, 3.000)", id: "Urutkan: (3.050, 3.500, 3.005, 3.550, 3.000)"}, options: ["3.000, 3.005, 3.050, 3.500, 3.550", "3.000, 3.050, 3.005, 3.500, 3.550"], correct: 0, pembahasan: {en: "3000 < 3005 because 0 tens < 5 tens.", id: "3000 < 3005 karena 0 puluhan < 5 puluhan."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (1.050, 1.005, 5.100, 1.500, 1.550)", id: "Urutkan: (1.050, 1.005, 5.100, 1.500, 1.550)"}, options: ["1.005, 1.050, 1.500, 1.550, 5.100", "1.005, 1.050, 1.550, 1.500, 5.100"], correct: 0, pembahasan: {en: "1.005 is smallest. 5.100 is largest.", id: "1.005 terkecil. 5.100 terbesar."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (7200, 7.020, 7.202, 7.002, 7.220)", id: "Urutkan: (7200, 7.020, 7.202, 7.002, 7.220)"}, options: ["7.002, 7.020, 7.200, 7.202, 7.220", "7.002, 7.020, 7.202, 7.200, 7.220"], correct: 0, pembahasan: {en: "7.200 < 7.202 < 7.220.", id: "7.200 < 7.202 < 7.220."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (4.444, 4044, 4404, 4004, 4.440)", id: "Urutkan: (4.444, 4044, 4404, 4004, 4.440)"}, options: ["4.004, 4.044, 4.404, 4.440, 4.444", "4.044, 4.004, 4.404, 4.440, 4.444"], correct: 0, pembahasan: {en: "4.440 is smaller than 4.444 because 0 ones < 4 ones.", id: "4.440 lebih kecil dari 4.444 karena 0 satuan < 4 satuan."} },
+            { category: {en: "Application", id: "Aplikasi"}, text: {en: "Order: (8.000, 8.800, 8.080, 8.008, 8.880)", id: "Urutkan: (8.000, 8.800, 8.080, 8.008, 8.880)"}, options: ["8.000, 8.008, 8.080, 8.800, 8.880", "8.000, 8.080, 8.008, 8.800, 8.880"], correct: 0, pembahasan: {en: "8.000 < 8.008 < 8.080 < 8.800 < 8.880.", id: "8.000 < 8.008 < 8.080 < 8.800 < 8.880."} },
+
+            // LEVEL 3 (21-30)
+            { category: {en: "Critical Thinking", id: "Berpikir Kritis"}, text: {en: "Arrange: (1.234, 1.243, 1.324, 1.342, 1.423)", id: "Urutkan: (1.234, 1.243, 1.324, 1.342, 1.423)"}, options: ["1.234, 1.243, 1.324, 1.342, 1.423", "1.243, 1.234, 1.324, 1.342, 1.423"], correct: 0, pembahasan: {en: "They are already in ascending order!", id: "Ternyata sudah urut naik!"} },
+            { category: {en: "Zero Trap", id: "Jebakan Nol"}, text: {en: "Arrange: (5.050, 5.005, 5.500, 5.550, 5.055)", id: "Urutkan: (5.050, 5.005, 5.500, 5.550, 5.055)"}, options: ["5.005, 5.050, 5.055, 5.500, 5.550", "5.005, 5.050, 5.500, 5.055, 5.550"], correct: 0, pembahasan: {en: "5.050 (5 tens) < 5.055 (5 tens + 5 ones).", id: "5.050 < 5.055."} },
+            { category: {en: "Price Sorting", id: "Urutan Harga"}, text: {en: "Cheapest to Most Expensive: Rp 4.500, Rp 4.050, Rp 4.550, Rp 4.005, Rp 4.505", id: "Termurah ke Termahal: Rp 4.500, Rp 4.050, Rp 4.550, Rp 4.005, Rp 4.505"}, options: ["4.005, 4.050, 4.500, 4.505, 4.550", "4.050, 4.005, 4.500, 4.505, 4.550"], correct: 0, pembahasan: {en: "Rp 4.005 is the cheapest.", id: "Rp 4.005 adalah yang termurah."} },
+            { category: {en: "Expansion", id: "Ekspansi"}, text: {en: "Sort Ascending: A:2.500, B:2.000+50, C:2.505, D:2.550", id: "Urutkan Naik: A:2.500, B:2.000+50, C:2.505, D:2.550"}, options: ["B, A, C, D", "B, C, A, D", "A, B, C, D"], correct: 0, pembahasan: {en: "B(2050) < A(2500) < C(2505) < D(2550).", id: "B(2050) < A(2500) < C(2505) < D(2550)."} },
+            { category: {en: "Missing Link", id: "Mata Rantai"}, text: {en: "Which number fits between 3.200 and 3.500?", id: "Angka mana yang tepat di antara 3.200 dan 3.500?"}, options: ["3.100", "3.400", "3.600", "3.000"], correct: 1, pembahasan: {en: "3.400 is larger than 3.200 but smaller than 3.500.", id: "3.400 lebih besar dari 3.200 tapi lebih kecil dari 3.500."} },
+            { category: {en: "Sequence Error", id: "Kesalahan Urutan"}, text: {en: "Identify the error in: 1.000 < 1.500 < 1.400 < 1.800", id: "Mana angka yang salah posisi: 1.000 < 1.500 < 1.400 < 1.800"}, options: ["1.000", "1.500", "1.400", "1.800"], correct: 2, pembahasan: {en: "1.400 should be placed before 1.500.", id: "1.400 seharusnya sebelum 1.500."} },
+            { category: {en: "Champion Maker", id: "Pembuat Juara"}, text: {en: "Order these: (Smallest from 2,0,1,5), 2.150, (Largest from 2,0,1,5)", id: "Urutkan: (Terkecil dari 2,0,1,5), 2.150, (Terbesar dari 2,0,1,5)"}, options: ["1.025, 2.150, 5.210", "1.025, 5.210, 2.150", "2.150, 1.025, 5.210"], correct: 0, pembahasan: {en: "Smallest is 1025. Largest is 5210.", id: "Terkecil 1025. Terbesar 5210."} },
+            { category: {en: "Pattern", id: "Pola"}, text: {en: "Complete: 1.100, 1.200, 1.300, ... , ...", id: "Lengkapi: 1.100, 1.200, 1.300, ... , ..."}, options: ["1.400, 1.500", "1.350, 1.400", "1.500, 1.600"], correct: 0, pembahasan: {en: "The pattern increases by 100.", id: "Polanya naik 100."} },
+            { category: {en: "Logic", id: "Logika"}, text: {en: "Arrange results: (1.000+20), (1.000+200), (1.000+2)", id: "Urutkan hasil: (1.000+20), (1.000+200), (1.000+2)"}, options: ["1.002, 1.020, 1.200", "1.002, 1.200, 1.020", "1.200, 1.020, 1.002"], correct: 0, pembahasan: {en: "1002 < 1020 < 1200.", id: "1002 < 1020 < 1200."} },
+            { category: {en: "Master Sorting", id: "Master Urutan"}, text: {en: "Order these 5: (9.999, 1.000, 5.555, 5.505, 1.001)", id: "Urutkan 5 angka: (9.999, 1.000, 5.555, 5.505, 1.001)"}, options: ["1.000, 1.001, 5.505, 5.555, 9.999", "1.001, 1.000, 5.505, 5.555, 9.999"], correct: 0, pembahasan: {en: "1.000 is the smallest.", id: "1.000 adalah yang terkecil."} }
+        ];
+
+        const uiStrings = {
+            en: { title: "Mission: Ordering Numbers", welcome: "Detective! Solve 30 mysteries to become a Number Master!", labelName: "Detective Name", labelGender: "Gender", male: "Male", female: "Female", btnStart: "Start Mission", greeting: "DETECTIVE", retry: "Incorrect! 1 more chance.", analysis: "🔍 Analysis:", back: "Back", next: "Next", finish: "Finish", resultTitle: "Mission Complete!", btnRestart: "Play Again", score: "Score", accuracy: "Accuracy", finalMsg: "Incredible, {name}! You are an Ordering Master.", progress: "MISSION PROGRESS" },
+            id: { title: "Misi: Mengurutkan Bilangan", welcome: "Detektif! Pecahkan 30 misteri untuk jadi Master Bilangan!", labelName: "Nama Detektif", labelGender: "Gender", male: "Laki-laki", female: "Perempuan", btnStart: "Mulai Misi", greeting: "DETEKTIF", retry: "Salah! 1 kesempatan lagi.", analysis: "🔍 Analisis:", back: "Kembali", next: "Lanjut", finish: "Selesai", resultTitle: "Misi Selesai!", btnRestart: "Main Lagi", score: "Skor", accuracy: "Akurasi", finalMsg: "Luar biasa, {name}! Kamu adalah Master Mengurutkan.", progress: "PROGRES MISI" }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'id' : 'en';
+            updateUI();
+            if (document.getElementById('game-screen').offsetParent !== null) renderQuestion();
+        }
+
+        function updateUI() {
+            const s = uiStrings[currentLang];
+            document.getElementById('ui-title').innerText = s.title;
+            document.getElementById('ui-welcome').innerText = s.welcome;
+            document.getElementById('ui-label-name').innerText = s.labelName;
+            document.getElementById('ui-label-gender').innerText = s.labelGender;
+            document.getElementById('ui-male').innerText = s.male;
+            document.getElementById('ui-female').innerText = s.female;
+            document.getElementById('ui-btn-start').innerText = s.btnStart;
+            document.getElementById('ui-retry-text').innerText = s.retry;
+            document.getElementById('ui-analysis-label').innerText = s.analysis;
+            document.getElementById('ui-result-title').innerText = s.resultTitle;
+            document.getElementById('ui-btn-restart').innerText = s.btnRestart;
+            document.getElementById('ui-score-label').innerText = s.score;
+            document.getElementById('ui-accuracy-label').innerText = s.accuracy;
+            document.getElementById('ui-progress-label').innerText = s.progress;
+            document.getElementById('prev-btn').innerText = s.back;
+            if (playerName) document.getElementById('player-greeting').innerText = `${s.greeting} ${playerName.toUpperCase()}`;
+        }
+
+        function startGame() {
+            playerName = document.getElementById('input-name').value.trim() || "Detective";
+            document.getElementById('start-screen').classList.add('hidden-screen');
+            document.getElementById('game-screen').classList.remove('hidden-screen');
+            updateUI();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            const s = uiStrings[currentLang];
+            document.getElementById('question-category').innerText = q.category[currentLang];
+            document.getElementById('question-text').innerText = q.text[currentLang];
+            document.getElementById('question-number').innerText = `${currentQuestion + 1} / ${questions.length}`;
+            
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            const ansState = userAnswers[currentQuestion];
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "card bg-white border-2 border-slate-200 p-6 rounded-xl text-center font-bold text-xl transition-all hover:border-blue-500 hover:bg-blue-50";
+                if (ansState !== undefined) {
+                    btn.disabled = true;
+                    if (idx === q.correct) btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+                    else if (idx === ansState.choiceIndex && !ansState.correct) btn.classList.add('bg-red-50', 'border-red-500', 'text-red-700');
+                } else {
+                    if (wrongChoices.includes(idx)) { btn.disabled = true; btn.classList.add('bg-red-50', 'opacity-60'); }
+                    else { btn.onclick = () => checkAnswer(idx); }
+                }
+                btn.innerHTML = `<span>${opt}</span>`;
+                optionsGrid.appendChild(btn);
+            });
+
+            const container = document.getElementById('pembahasan-container');
+            const alertBox = document.getElementById('retry-alert');
+            if (ansState) {
+                container.classList.remove('hidden');
+                alertBox.classList.add('hidden');
+                const pill = document.getElementById('feedback-pill');
+                pill.innerText = ansState.correct ? (currentLang === 'en' ? "CORRECT!" : "BERHASIL!") : (currentLang === 'en' ? "INACCURATE" : "KURANG AKURAT");
+                pill.className = `inline-block px-4 py-1 rounded-full text-xs font-bold mb-2 ${ansState.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`;
+                document.getElementById('explanation-text').innerText = q.pembahasan[currentLang];
+            } else {
+                container.classList.add('hidden');
+                attemptsCount === 1 ? alertBox.classList.remove('hidden') : alertBox.classList.add('hidden');
+            }
+            document.getElementById('prev-btn').disabled = currentQuestion === 0;
+            document.getElementById('next-btn').innerText = currentQuestion === questions.length - 1 ? s.finish : s.next;
+            document.getElementById('progress').style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+        }
+
+        function checkAnswer(idx) {
+            const q = questions[currentQuestion];
+            if (idx === q.correct) {
+                userAnswers[currentQuestion] = { choiceIndex: idx, correct: true, attempts: attemptsCount + 1 };
+                attemptsCount = 0; wrongChoices = []; renderQuestion();
+            } else {
+                if (attemptsCount === 0) { attemptsCount++; wrongChoices.push(idx); renderQuestion(); }
+                else { userAnswers[currentQuestion] = { choiceIndex: idx, correct: false, attempts: 2 }; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            }
+        }
+
+        function goToNext() {
+            if (userAnswers[currentQuestion] === undefined) return;
+            if (currentQuestion < questions.length - 1) { currentQuestion++; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            else showResult();
+        }
+
+        function goToPrev() { if (currentQuestion > 0) { currentQuestion--; attemptsCount = 0; wrongChoices = []; renderQuestion(); } }
+
+        function showResult() {
+            document.getElementById('game-screen').classList.add('hidden-screen');
+            document.getElementById('result-screen').classList.remove('hidden-screen');
+            let score = 0, correct = 0;
+            userAnswers.forEach(a => { if (a && a.correct) { correct++; score += a.attempts === 1 ? 100 : 50; } });
+            
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('max-score').innerText = questions.length * 100;
+            document.getElementById('final-accuracy').innerText = Math.round((correct / questions.length) * 100) + '%';
+            document.getElementById('final-message').innerText = uiStrings[currentLang].finalMsg.replace("{name}", playerName);
+        }
+        updateUI();
+    </script>
+</body>
+</html>
